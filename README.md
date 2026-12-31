@@ -15,7 +15,7 @@ Use the original PNGs and a binary-safe decoder. Phone camera apps may treat bin
 Use Git and Python 3.9 or newer. Install Bash, jq and curl 7.82+ first. The Linux ELF also uses GNU coreutils, including timeout.
 
 ```sh
-git clone https://github.com/lintware/bin-agent.git
+git clone https://github.com/vasanthsreeram/bin-agent.git
 cd bin-agent
 python3 demo.py --native
 ```
