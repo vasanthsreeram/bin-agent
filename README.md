@@ -12,10 +12,10 @@ Use the original PNGs and a binary-safe decoder. Phone camera apps may treat bin
 
 ## Try it in a minute
 
-For collaborators with access to this private repository, use GitHub CLI and Python 3.9 or newer. Install Bash, jq and curl 7.82+ first. The Linux ELF also uses GNU coreutils, including timeout.
+Use Git and Python 3.9 or newer. Install Bash, jq and curl 7.82+ first. The Linux ELF also uses GNU coreutils, including timeout.
 
 ```sh
-gh repo clone lintware/bin-agent
+git clone https://github.com/lintware/bin-agent.git
 cd bin-agent
 python3 demo.py --native
 ```
