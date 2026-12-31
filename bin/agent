@@ -1,0 +1,37 @@
+#!/bin/bash
+set -eo pipefail
+: "${URL:?Set URL to a chat completions endpoint}" "${MODEL:?Set MODEL}"
+umask 077
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+h=$d/h
+r=$d/r
+key=${OPENAI_API_KEY-}
+unset OPENAI_API_KEY
+safe(){ LC_ALL=C tr -d '\000-\010\013-\037\177'; }
+jq -n '{model:env.MODEL,messages:[],tools:[{type:"function",function:{name:"bash",parameters:{type:"object",properties:{command:{type:"string"}},required:["command"]}}}]}' >"$h"
+while printf 'you> ' && IFS= read -r p && [[ $p != /quit ]];do
+jq --arg p "$p" '.messages+=[{role:"user",content:$p}]' "$h" >"$r"
+mv "$r" "$h"
+for n in {1..9};do
+{ if [[ $key ]];then printf 'Authorization: Bearer %s\n' "$key";fi; } |
+curl -qfsS -m180 -H @- --json "@$h" "$URL" |
+jq -ec '.choices[0].message|objects' >"$r"
+jq -s '.[0].messages+=[.[1]]|.[0]' "$h" "$r" >"$d/t"
+mv "$d/t" "$h"
+if ! jq -e '.tool_calls[0]' "$r" >/dev/null;then
+jq -er '.content|strings' "$r"|safe
+break
+fi
+((n<9))||{ echo Limit;exit 1; }
+c=$(jq -er '.tool_calls|select(length==1)[0].function|select(.name=="bash").arguments|fromjson.command|strings' "$r")
+o=Denied
+LC_ALL=C printf 'bash: %q\nApprove [y/N]? ' "$c"
+if IFS= read -r a && [[ $a = y ]];then
+o=$(unset URL MODEL key;bash -c "$c" </dev/null 2>&1|head -c4096||:)
+safe<<<"$o"
+fi
+jq --arg o "$o" '.messages+=[{role:"tool",tool_call_id:.messages[-1].tool_calls[0].id,content:$o}]' "$h" >"$r"
+mv "$r" "$h"
+done
+done
